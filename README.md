@@ -1,6 +1,7 @@
-<<<<<<< HEAD
-﻿# Sistem Pemesanan Kantin Kampus
-=======
-# P2.Sistem-pemesanan-kantin-kampus
-implementasi CRUD, Pengujian dan code Coverae
->>>>>>> 9734cb1da183345c4bbff24479f6b5bac597e413
+# Sistem Pemesanan Kantin Kampus (KantinKu)
+
+Implementasi CRUD, pengujian, dan *code coverage* untuk proyek 2 (D4 Teknik Informatika, ULBI).
+
+## Struktur Repositori
+- Branch `main`: dokumen proyek (`proyek 2.pdf`), `.gitignore`, dan ringkasan repositori.
+- Branch `backend/kantinku`: backend Laravel KantinKu (migrasi, seeder, RBAC, dan PHPUnit tests).
