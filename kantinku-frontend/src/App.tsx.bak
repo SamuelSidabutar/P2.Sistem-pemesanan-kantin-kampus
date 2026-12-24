@@ -5,10 +5,10 @@ import { OrderStatusPanel } from './features/orders/OrderStatusPanel';
 import type { Role } from './types/models';
 
 const DEMO_MENUS = [
-  { id: 1, kios_id: 1, kios: 'Kios Bu Sari', nama_menu: 'Nasi Ayam Geprek', harga: 16000, tag: 'Best Seller' },
+  { id: 1, kios_id: 1, kios: 'Kios Bu Sari', nama_menu: 'Nasi Ayam Geprek', harga: 16000, tag: 'Terlaris' },
   { id: 2, kios_id: 1, kios: 'Kios Bu Sari', nama_menu: 'Es Teh Manis Jumbo', harga: 5000, tag: 'Segar' },
   { id: 3, kios_id: 2, kios: 'Warung Kampus', nama_menu: 'Mie Goreng Spesial', harga: 14000, tag: 'Favorit' },
-  { id: 4, kios_id: 2, kios: 'Warung Kampus', nama_menu: 'Kopi Susu Gula Aren', harga: 12000, tag: 'Signature' },
+  { id: 4, kios_id: 2, kios: 'Warung Kampus', nama_menu: 'Kopi Susu Gula Aren', harga: 12000, tag: 'Andalan' },
 ];
 
 export function App() {
@@ -29,7 +29,10 @@ export function App() {
       if (existing) {
         return prev.map((i) => (i.menu_id === menu.id ? { ...i, qty: i.qty + 1 } : i));
       }
-      return [...prev, { menu_id: menu.id, nama_menu: menu.nama_menu, harga: menu.harga, kios_id: menu.kios_id, qty: 1 }];
+      return [
+        ...prev,
+        { menu_id: menu.id, nama_menu: menu.nama_menu, harga: menu.harga, kios_id: menu.kios_id, qty: 1 },
+      ];
     });
   }
 
@@ -42,21 +45,30 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="brand">
+    <div className="page">
+      <header className="masthead">
+        <div>
           <h1>KantinKu</h1>
-          <p>Frontend terpisah • terhubung ke API Laravel (`backend/kantinku`)</p>
+          <p>Pemesanan harian kantin kampus · terhubung ke API Laravel</p>
         </div>
-        <div className="controls">
-          <span className="role-pill">Role: {role}</span>
-          <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
+
+        <div className="toolbar">
+          <span className="chip chip--role">Peran: {role}</span>
+          <select
+            className="select"
+            style={{ width: 'auto' }}
+            aria-label="Pilih peran"
+            value={role}
+            onChange={(e) => setRole(e.target.value as Role)}
+          >
             <option value="pembeli">pembeli</option>
             <option value="penjual">penjual</option>
             <option value="kasir">kasir</option>
             <option value="admin">admin</option>
           </select>
           <input
+            className="input"
+            style={{ width: 210 }}
             type="password"
             placeholder="Bearer token (opsional)"
             value={token}
@@ -65,12 +77,16 @@ export function App() {
         </div>
       </header>
 
-      <div className="grid-main">
-        <div style={{ display: 'grid', gap: 20 }}>
-          <section className="card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Katalog Kantin</h2>
-              <div style={{ display: 'flex', gap: 6 }}>
+      <main className="layout">
+        <div className="stack">
+          <section className="panel">
+            <div className="panel__head">
+              <div>
+                <h2 className="panel__title">Daftar Menu</h2>
+                <span className="panel__meta">{visibleMenus.length} item tersedia</span>
+              </div>
+
+              <div className="segmented" role="group" aria-label="Filter kios">
                 {[
                   { id: 0, label: 'Semua' },
                   { id: 1, label: 'Kios Bu Sari' },
@@ -79,8 +95,7 @@ export function App() {
                   <button
                     key={tab.id}
                     type="button"
-                    className={`btn ${kiosFilter === tab.id ? '' : 'btn-ghost'}`}
-                    style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                    aria-pressed={kiosFilter === tab.id}
                     onClick={() => setKiosFilter(tab.id)}
                   >
                     {tab.label}
@@ -89,16 +104,23 @@ export function App() {
               </div>
             </div>
 
-            <div className="menu-grid">
+            <div className="menu-list">
               {visibleMenus.map((menu) => (
-                <article className="menu-item" key={menu.id}>
-                  <span className="role-pill" style={{ width: 'fit-content' }}>{menu.tag}</span>
-                  <strong>{menu.nama_menu}</strong>
-                  <span className="muted">{menu.kios}</span>
-                  <span className="price">Rp {menu.harga.toLocaleString('id-ID')}</span>
-                  <button type="button" className="btn" onClick={() => addToCart(menu)}>
-                    + Tambah
-                  </button>
+                <article className="menu-card" key={menu.id}>
+                  <div className="menu-card__top">
+                    <div>
+                      <h3 className="menu-card__name">{menu.nama_menu}</h3>
+                      <p className="menu-card__stall">{menu.kios}</p>
+                    </div>
+                    <span className="menu-card__tag">{menu.tag}</span>
+                  </div>
+
+                  <div className="menu-card__bottom">
+                    <span className="price">Rp {menu.harga.toLocaleString('id-ID')}</span>
+                    <button type="button" className="btn btn--soft" onClick={() => addToCart(menu)}>
+                      Tambah
+                    </button>
+                  </div>
                 </article>
               ))}
             </div>
@@ -107,7 +129,7 @@ export function App() {
           <OrderStatusPanel role={role} token={token || undefined} onResponse={setLastResponse} />
         </div>
 
-        <div style={{ display: 'grid', gap: 20, alignContent: 'start' }}>
+        <aside className="stack">
           <CheckoutForm
             role={role}
             token={token || undefined}
@@ -118,13 +140,18 @@ export function App() {
           />
 
           {lastResponse && (
-            <section className="card">
-              <h3 style={{ margin: 0 }}>Respons API Terakhir</h3>
-              <pre className="response-box">{lastResponse}</pre>
+            <section className="panel">
+              <div className="panel__head">
+                <h2 className="panel__title">Log Respons API</h2>
+                <button type="button" className="btn btn--ghost" onClick={() => setLastResponse('')}>
+                  Bersihkan
+                </button>
+              </div>
+              <pre className="code-view">{lastResponse}</pre>
             </section>
           )}
-        </div>
-      </div>
+        </aside>
+      </main>
     </div>
   );
 }

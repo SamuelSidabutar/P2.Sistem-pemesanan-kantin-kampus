@@ -27,9 +27,13 @@ export function OrderStatusPanel({
 
   if (!canUpdateStatusPesanan(role)) {
     return (
-      <section className="card">
-        <h3>Kontrol Status Pesanan</h3>
-        <p className="muted">Switch role ke <strong>penjual</strong>, <strong>kasir</strong>, atau <strong>admin</strong> untuk menguji <code>PATCH /api/pesanans/&#123;id&#125;/status</code>.</p>
+      <section className="panel">
+        <div className="panel__head">
+          <h2 className="panel__title">Pembaruan Status</h2>
+        </div>
+        <p className="panel__meta">
+          Ubah peran ke <strong>penjual</strong>, <strong>kasir</strong>, atau <strong>admin</strong> untuk memperbarui status pesanan.
+        </p>
       </section>
     );
   }
@@ -39,39 +43,59 @@ export function OrderStatusPanel({
     setFeedback(null);
     try {
       const res = await updateStatusPesanan(pesananId, { status }, token);
-      setFeedback({ ok: true, text: `Pesanan #${pesananId} -> ${status}` });
+      setFeedback({ ok: true, text: `Pesanan #${pesananId} diperbarui menjadi ${status}.` });
       onResponse(JSON.stringify(res, null, 2));
     } catch (err) {
-      setFeedback({ ok: false, text: err instanceof Error ? err.message : 'Gagal update status' });
+      const raw = err instanceof Error ? err.message : 'Gagal memperbarui status';
+      const friendly = raw.includes('Failed to fetch')
+        ? 'Tidak dapat terhubung ke server API. Pastikan Laravel aktif dan CORS mengizinkan origin ini.'
+        : raw;
+      setFeedback({ ok: false, text: friendly });
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <section className="card">
-      <h3>Kontrol Status Pesanan</h3>
-      <label style={{ display: 'grid', gap: 4 }}>
-        <span className="muted">ID Pesanan</span>
-        <input type="number" min={1} value={pesananId} onChange={(e) => setPesananId(Number(e.target.value))} />
-      </label>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+    <section className="panel">
+      <div className="panel__head">
+        <h2 className="panel__title">Pembaruan Status</h2>
+        <span className="panel__meta">Alur operasional</span>
+      </div>
+
+      <div className="field" style={{ maxWidth: 180, marginBottom: 12 }}>
+        <label htmlFor="pesanan-id">ID Pesanan</label>
+        <input
+          id="pesanan-id"
+          className="input"
+          type="number"
+          min={1}
+          value={pesananId}
+          onChange={(e) => setPesananId(Number(e.target.value))}
+        />
+      </div>
+
+      <div className="status-pills" role="group" aria-label="Pilih status pesanan">
         {STATUSES.map((st) => (
           <button
             key={st}
             type="button"
-            className={`btn ${status === st ? '' : 'btn-ghost'}`}
-            style={{ padding: '6px 10px', fontSize: '0.8rem' }}
+            className="status-pill"
+            aria-pressed={status === st}
             onClick={() => setStatus(st)}
           >
             {st}
           </button>
         ))}
       </div>
-      <button className="btn" type="button" onClick={handleUpdate} disabled={loading}>
-        {loading ? 'Menyimpan...' : 'Update Status'}
+
+      <button className="btn btn--soft" type="button" onClick={handleUpdate} disabled={loading}>
+        {loading ? 'Menyimpan...' : 'Simpan Status'}
       </button>
-      {feedback && <div className={`toast ${feedback.ok ? '' : 'err'}`}>{feedback.text}</div>}
+
+      {feedback && (
+        <div className={`notice ${feedback.ok ? 'notice--ok' : 'notice--err'}`}>{feedback.text}</div>
+      )}
     </section>
   );
 }

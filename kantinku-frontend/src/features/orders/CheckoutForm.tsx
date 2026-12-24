@@ -31,9 +31,13 @@ export function CheckoutForm({ role, token, cart, onChangeQty, onClearCart, onRe
 
   if (!canCreatePesanan(role)) {
     return (
-      <section className="card">
-        <h3>Checkout</h3>
-        <p className="muted">Role <strong>{role}</strong> tidak memiliki akses <code>POST /api/pesanans</code> (hanya pembeli/admin).</p>
+      <section className="panel">
+        <div className="panel__head">
+          <h2 className="panel__title">Ringkasan Pesanan</h2>
+        </div>
+        <p className="panel__meta">
+          Checkout hanya tersedia untuk peran <strong>pembeli</strong> atau <strong>admin</strong>.
+        </p>
       </section>
     );
   }
@@ -41,7 +45,7 @@ export function CheckoutForm({ role, token, cart, onChangeQty, onClearCart, onRe
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (cart.length === 0) {
-      setFeedback({ ok: false, text: 'Pilih minimal 1 menu dari katalog dulu.' });
+      setFeedback({ ok: false, text: 'Pilih minimal satu menu terlebih dahulu.' });
       return;
     }
     setLoading(true);
@@ -56,63 +60,85 @@ export function CheckoutForm({ role, token, cart, onChangeQty, onClearCart, onRe
         },
         token
       );
-      setFeedback({ ok: true, text: 'Pesanan berhasil dikirim ke Laravel API.' });
+      setFeedback({ ok: true, text: 'Pesanan berhasil dikirim.' });
       onResponse(JSON.stringify(res, null, 2));
       onClearCart();
     } catch (err) {
-      setFeedback({ ok: false, text: err instanceof Error ? err.message : 'Gagal membuat pesanan' });
+      const raw = err instanceof Error ? err.message : 'Gagal membuat pesanan';
+      const friendly = raw.includes('Failed to fetch')
+        ? 'Tidak dapat terhubung ke server API. Pastikan Laravel aktif dan CORS mengizinkan origin ini.'
+        : raw;
+      setFeedback({ ok: false, text: friendly });
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <section className="card">
-      <h3>Keranjang & Checkout</h3>
+    <section className="panel">
+      <div className="panel__head">
+        <h2 className="panel__title">Ringkasan Pesanan</h2>
+        <span className="panel__meta">{cart.length} jenis</span>
+      </div>
+
       {cart.length === 0 ? (
-        <p className="muted">Belum ada item dipilih. Klik <strong>+ Tambah</strong> di katalog.</p>
+        <p className="panel__meta" style={{ marginBottom: 14 }}>
+          Keranjang masih kosong. Klik <strong>Tambah</strong> pada daftar menu.
+        </p>
       ) : (
-        <div style={{ display: 'grid', gap: 8 }}>
+        <div className="cart-items">
           {cart.map((item) => (
-            <div className="cart-row" key={item.menu_id}>
+            <div className="cart-item" key={item.menu_id}>
               <div>
-                <div><strong>{item.nama_menu}</strong></div>
-                <div className="muted">Rp {(item.harga * item.qty).toLocaleString('id-ID')}</div>
+                <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{item.nama_menu}</div>
+                <div className="panel__meta">Rp {(item.harga * item.qty).toLocaleString('id-ID')}</div>
               </div>
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <button type="button" className="btn btn-ghost" onClick={() => onChangeQty(item.menu_id, -1)}>-</button>
-                <span>{item.qty}</span>
-                <button type="button" className="btn btn-ghost" onClick={() => onChangeQty(item.menu_id, 1)}>+</button>
+              <div className="qty-group">
+                <button type="button" className="btn btn--soft" onClick={() => onChangeQty(item.menu_id, -1)}>-</button>
+                <span style={{ minWidth: 20, textAlign: 'center', fontWeight: 600 }}>{item.qty}</span>
+                <button type="button" className="btn btn--soft" onClick={() => onChangeQty(item.menu_id, 1)}>+</button>
               </div>
             </div>
           ))}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 10 }}>
+      <form onSubmit={handleSubmit} className="stack" style={{ gap: 12 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <label style={{ display: 'grid', gap: 4 }}>
-            <span className="muted">No. Meja (opsional)</span>
-            <input type="number" value={mejaId} onChange={(e) => setMejaId(e.target.value)} placeholder="Contoh: 4" />
-          </label>
-          <label style={{ display: 'grid', gap: 4 }}>
-            <span className="muted">Kios Aktif</span>
-            <input type="number" value={kiosId} readOnly />
-          </label>
+          <div className="field">
+            <label htmlFor="meja">No. Meja</label>
+            <input id="meja" className="input" type="number" value={mejaId} onChange={(e) => setMejaId(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="kios">Kios</label>
+            <input id="kios" className="input" type="number" value={kiosId} readOnly />
+          </div>
         </div>
-        <label style={{ display: 'grid', gap: 4 }}>
-          <span className="muted">Catatan Pesanan</span>
-          <input value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="Pedas sedang, tanpa sayur..." />
-        </label>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span className="muted">Estimasi Total</span>
-          <strong className="price">Rp {total.toLocaleString('id-ID')}</strong>
+
+        <div className="field">
+          <label htmlFor="catatan">Catatan</label>
+          <input
+            id="catatan"
+            className="input"
+            value={catatan}
+            onChange={(e) => setCatatan(e.target.value)}
+            placeholder="Contoh: pedas sedang"
+          />
         </div>
-        <button className="btn" type="submit" disabled={loading || cart.length === 0}>
-          {loading ? 'Mengirim...' : 'Checkout Pesanan'}
+
+        <div className="summary-row">
+          <span className="panel__meta">Total Perkiraan</span>
+          <strong className="price" style={{ fontSize: '1.05rem' }}>Rp {total.toLocaleString('id-ID')}</strong>
+        </div>
+
+        <button className="btn btn--primary" type="submit" disabled={loading || cart.length === 0}>
+          {loading ? 'Mengirim...' : 'Buat Pesanan'}
         </button>
       </form>
-      {feedback && <div className={`toast ${feedback.ok ? '' : 'err'}`}>{feedback.text}</div>}
+
+      {feedback && (
+        <div className={`notice ${feedback.ok ? 'notice--ok' : 'notice--err'}`}>{feedback.text}</div>
+      )}
     </section>
   );
 }
