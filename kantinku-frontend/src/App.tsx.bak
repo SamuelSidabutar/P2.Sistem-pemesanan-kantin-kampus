@@ -1,0 +1,157 @@
+import { useMemo, useState } from 'react';
+import './styles.css';
+import { CheckoutForm, type CartEntry } from './features/orders/CheckoutForm';
+import { OrderStatusPanel } from './features/orders/OrderStatusPanel';
+import type { Role } from './types/models';
+
+const DEMO_MENUS = [
+  { id: 1, kios_id: 1, kios: 'Kios Bu Sari', nama_menu: 'Nasi Ayam Geprek', harga: 16000, tag: 'Terlaris' },
+  { id: 2, kios_id: 1, kios: 'Kios Bu Sari', nama_menu: 'Es Teh Manis Jumbo', harga: 5000, tag: 'Segar' },
+  { id: 3, kios_id: 2, kios: 'Warung Kampus', nama_menu: 'Mie Goreng Spesial', harga: 14000, tag: 'Favorit' },
+  { id: 4, kios_id: 2, kios: 'Warung Kampus', nama_menu: 'Kopi Susu Gula Aren', harga: 12000, tag: 'Andalan' },
+];
+
+export function App() {
+  const [role, setRole] = useState<Role>('pembeli');
+  const [token, setToken] = useState('');
+  const [kiosFilter, setKiosFilter] = useState<number>(0);
+  const [cart, setCart] = useState<CartEntry[]>([]);
+  const [lastResponse, setLastResponse] = useState('');
+
+  const visibleMenus = useMemo(
+    () => (kiosFilter === 0 ? DEMO_MENUS : DEMO_MENUS.filter((m) => m.kios_id === kiosFilter)),
+    [kiosFilter]
+  );
+
+  function addToCart(menu: (typeof DEMO_MENUS)[number]) {
+    setCart((prev) => {
+      const existing = prev.find((i) => i.menu_id === menu.id);
+      if (existing) {
+        return prev.map((i) => (i.menu_id === menu.id ? { ...i, qty: i.qty + 1 } : i));
+      }
+      return [
+        ...prev,
+        { menu_id: menu.id, nama_menu: menu.nama_menu, harga: menu.harga, kios_id: menu.kios_id, qty: 1 },
+      ];
+    });
+  }
+
+  function changeQty(menuId: number, delta: number) {
+    setCart((prev) =>
+      prev
+        .map((i) => (i.menu_id === menuId ? { ...i, qty: i.qty + delta } : i))
+        .filter((i) => i.qty > 0)
+    );
+  }
+
+  return (
+    <div className="page">
+      <header className="masthead">
+        <div>
+          <h1>KantinKu</h1>
+          <p>Pemesanan harian kantin kampus · terhubung ke API Laravel</p>
+        </div>
+
+        <div className="toolbar">
+          <span className="chip chip--role">Peran: {role}</span>
+          <select
+            className="select"
+            style={{ width: 'auto' }}
+            aria-label="Pilih peran"
+            value={role}
+            onChange={(e) => setRole(e.target.value as Role)}
+          >
+            <option value="pembeli">pembeli</option>
+            <option value="penjual">penjual</option>
+            <option value="kasir">kasir</option>
+            <option value="admin">admin</option>
+          </select>
+          <input
+            className="input"
+            style={{ width: 210 }}
+            type="password"
+            placeholder="Bearer token (opsional)"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+          />
+        </div>
+      </header>
+
+      <main className="layout">
+        <div className="stack">
+          <section className="panel">
+            <div className="panel__head">
+              <div>
+                <h2 className="panel__title">Daftar Menu</h2>
+                <span className="panel__meta">{visibleMenus.length} item tersedia</span>
+              </div>
+
+              <div className="segmented" role="group" aria-label="Filter kios">
+                {[
+                  { id: 0, label: 'Semua' },
+                  { id: 1, label: 'Kios Bu Sari' },
+                  { id: 2, label: 'Warung Kampus' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={kiosFilter === tab.id}
+                    onClick={() => setKiosFilter(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="menu-list">
+              {visibleMenus.map((menu) => (
+                <article className="menu-card" key={menu.id}>
+                  <div className="menu-card__top">
+                    <div>
+                      <h3 className="menu-card__name">{menu.nama_menu}</h3>
+                      <p className="menu-card__stall">{menu.kios}</p>
+                    </div>
+                    <span className="menu-card__tag">{menu.tag}</span>
+                  </div>
+
+                  <div className="menu-card__bottom">
+                    <span className="price">Rp {menu.harga.toLocaleString('id-ID')}</span>
+                    <button type="button" className="btn btn--soft" onClick={() => addToCart(menu)}>
+                      Tambah
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <OrderStatusPanel role={role} token={token || undefined} onResponse={setLastResponse} />
+        </div>
+
+        <aside className="stack">
+          <CheckoutForm
+            role={role}
+            token={token || undefined}
+            cart={cart}
+            onChangeQty={changeQty}
+            onClearCart={() => setCart([])}
+            onResponse={setLastResponse}
+          />
+
+          {lastResponse && (
+            <section className="panel">
+              <div className="panel__head">
+                <h2 className="panel__title">Log Respons API</h2>
+                <button type="button" className="btn btn--ghost" onClick={() => setLastResponse('')}>
+                  Bersihkan
+                </button>
+              </div>
+              <pre className="code-view">{lastResponse}</pre>
+            </section>
+          )}
+        </aside>
+      </main>
+    </div>
+  );
+}
